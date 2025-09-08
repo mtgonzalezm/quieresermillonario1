@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasapalabra Musical: Ritmo y Saber</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Usando un degradado con los nuevos verdes para el fondo */
+            background: linear-gradient(135deg, #E0D98C 0%, #C3FF99 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #ffffff;
+            padding: 20px;
+        }
+        .container {
+            background-color: rgba(0, 0, 0, 0.6);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        .rosco-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+            border-radius: 50%;
+            border: 5px solid #C3FF99; /* Verde brillante para el borde */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 15px rgba(195, 255, 153, 0.7);
+        }
+        .rosco-letter {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-color: #E0D98C; /* Amarillo-verde claro para letras por defecto */
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #333; /* Texto oscuro para contraste con fondo claro */
+            transform-origin: 150px 150px; /* Centro del rosco-container */
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        .rosco-letter.active {
+            background-color: #F7A76C; /* Naranja-melocotón para letra activa */
+            transform: scale(1.2);
+            box-shadow: 0 0 10px rgba(247, 167, 108, 0.8);
+            color: white; /* Texto blanco para contraste con fondo naranja */
+            animation: pulse 1s infinite alternate; /* Animación de pulso */
+        }
+        @keyframes pulse {
+            from { transform: scale(1.2); box-shadow: 0 0 10px rgba(247, 167, 108, 0.8); }
+            to { transform: scale(1.25); box-shadow: 0 0 15px rgba(247, 167, 108, 1); }
+        }
+        .rosco-letter.correct {
+            background-color: #C3FF99; /* Verde brillante para respuestas correctas */
+            color: #333; /* Texto oscuro para contraste */
+            animation: none; /* Detener animación si se acierta */
+        }
+        .rosco-letter.incorrect {
+            background-color: #EC7272; /* Rojo para respuestas incorrectas */
+            color: white; /* Texto blanco para contraste */
+            animation: none; /* Detener animación si se falla */
+        }
+        .rosco-letter.skipped {
+            background-color: #6b7280; /* Gris para letras saltadas (mantenido para claridad) */
+            color: white;
+            animation: none; /* Detener animación si se salta */
+        }
+        .center-letter {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background-color: #F7A76C; /* Naranja-melocotón para la letra central */
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 3rem;
+            color: white;
+            box-shadow: 0 0 20px rgba(247, 167, 108, 0.9);
+            z-index: 10;
+        }
+        .question-box {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column; /* Para organizar el texto y el botón de pista */
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-style: italic;
+            margin-top: 20px;
+            width: 100%;
+            gap: 10px; /* Espacio entre la pregunta y el botón de pista */
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .input-group input {
+            flex-grow: 1;
+            max-width: 300px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #C3FF99; /* Borde verde brillante */
+            background-color: #FFFADC; /* Fondo claro para el input */
+            color: #333;
+            font-size: 1rem;
+        }
+        .input-group button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        .input-group button:hover {
+            transform: translateY(-2px);
+        }
+        .btn-primary {
+            background-color: #C3FF99; /* Verde brillante para botones primarios */
+            color: #333;
+        }
+        .btn-primary:hover {
+            background-color: #E0D98C; /* Amarillo-verde claro en hover */
+        }
+        .btn-secondary {
+            background-color: #F7A76C; /* Naranja-melocotón para botones secundarios */
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #EC7272; /* Rojo en hover para secundarios */
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-top: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        .stats span {
+            padding: 8px 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+        .player-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+        .player-info .player-box {
+            padding: 10px 20px;
+            border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border: 2px solid transparent;
+            transition: border-color 0.3s ease;
+        }
+        .player-info .player-box.active-player {
+            border-color: #C3FF99; /* Resaltado verde brillante para jugador activo */
+            box-shadow: 0 0 10px rgba(195, 255, 153, 0.7);
+        }
+
+        /* Estilos del Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: #2d3748; /* Fondo oscuro para el modal */
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            width: 90%;
+            color: white;
+        }
+        .modal-content h2 {
+            color: #C3FF99; /* Verde brillante para el título del modal */
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        .modal-content p {
+            font-size: 1.3rem;
+            margin-bottom: 30px;
+        }
+        .modal-content button {
+            background-color: #C3FF99;
+            color: #333;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        .modal-content button:hover {
+            background-color: #E0D98C;
+            transform: translateY(-2px);
+        }
+        .hint-text {
+            font-size: 0.9rem;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        .category-selection {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+        .category-selection label {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        .category-selection select {
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 1px solid #C3FF99;
+            background-color: #FFFADC;
+            color: #333;
+            font-size: 1rem;
+            cursor: pointer;
+            max-width: 250px;
+            width: 100%;
+        }
+
+        /* Ajustes Responsivos */
+        @media (max-width: 640px) {
+            .rosco-container {
+                width: 250px;
+                height: 250px;
+            }
+            .rosco-letter {
+                width: 35px;
+                height: 35px;
+                font-size: 1rem;
+                transform-origin: 125px 125px;
+            }
+            .center-letter {
+                width: 60px;
+                height: 60px;
+                font-size: 2rem;
+            }
+            .input-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .input-group input,
+            .input-group button {
+                width: 100%;
+                max-width: none;
+            }
+            .stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .player-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-4xl font-bold mb-6 text-center">Pasapalabra Musical: Ritmo y Saber</h1>
+
+        <!-- Selección de Modo de Juego -->
+        <div class="flex gap-4 mb-4">
+            <button id="mode-single-player" class="btn-secondary rounded-lg px-5 py-3 font-semibold">1 Jugador</button>
+            <button id="mode-two-players" class="btn-secondary rounded-lg px-5 py-3 font-semibold">2 Jugadores</button>
+        </div>
+
+        <!-- Selección de Categoría -->
+        <div class="category-selection">
+            <label for="category-select">Selecciona una categoría:</label>
+            <select id="category-select">
+                <option value="General">General</option>
+                <option value="Pop">Pop</option>
+                <option value="Rock">Rock</option>
+                <option value="Clásica">Clásica</option>
+                <option value="Latina">Latina</option>
+                <option value="Lenguaje Musical">Lenguaje Musical</option>
+                <option value="Historia de la Música">Historia de la Música</option>
+            </select>
+        </div>
+
+        <!-- Información del Jugador (visible en modo 2 jugadores) -->
+        <div id="player-info-container" class="player-info hidden">
+            <div id="player1-box" class="player-box active-player">
+                Jugador 1: <span id="player1-score">0</span> aciertos
+            </div>
+            <div id="player2-box" class="player-box">
+                Jugador 2: <span id="player2-score">0</span> aciertos
+            </div>
+        </div>
+
+        <div class="stats">
+            <span id="score-display">Aciertos: 0</span>
+            <span id="timer-display">Tiempo: 120s</span>
+        </div>
+
+        <div class="rosco-container" id="rosco-container">
+            <!-- Las letras se insertarán dinámicamente aquí por JavaScript -->
+            <div id="center-letter" class="center-letter"></div>
+        </div>
+
+        <div class="question-box" id="question-box">
+            <span id="current-question-text">¡Selecciona un modo de juego y categoría, luego pulsa "Reiniciar" para empezar!</span>
+            <button id="play-music-button" class="btn-secondary rounded-lg px-5 py-3 font-semibold mt-4 hidden">Reproducir Pista Musical</button>
+            <button id="hint-button" class="btn-secondary rounded-lg px-5 py-3 font-semibold mt-4 hidden">Pedir Pista (-5s)</button>
+            <span id="hint-display" class="hint-text"></span>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="answer-input" placeholder="Escribe tu respuesta aquí..." class="rounded-lg p-3 text-gray-800">
+            <button id="answer-button" class="btn-primary rounded-lg px-5 py-3 font-semibold">Responder</button>
+            <button id="pass-button" class="btn-secondary rounded-lg px-5 py-3 font-semibold">Pasapalabra</button>
+            <button id="restart-button" class="btn-secondary rounded-lg px-5 py-3 font-semibold">Reiniciar</button>
+        </div>
+    </div>
+
+    <!-- Modal de Fin de Juego -->
+    <div id="game-over-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">¡Tiempo Agotado!</h2>
+            <p id="modal-message">Has conseguido <span id="final-score">0</span> aciertos.</p>
+            <button id="modal-restart-button">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuración del juego
+        const GAME_DURATION = 120; // segundos
+        const HINT_PENALTY = 5; // segundos de penalización por pista
+
+        // Elementos del juego
+        const roscoContainer = document.getElementById('rosco-container');
+        const centerLetterDisplay = document.getElementById('center-letter');
+        const questionBox = document.getElementById('question-box');
+        const currentQuestionText = document.getElementById('current-question-text');
+        const playMusicButton = document.getElementById('play-music-button');
+        const hintButton = document.getElementById('hint-button');
+        const hintDisplay = document.getElementById('hint-display');
+        const answerInput = document.getElementById('answer-input');
+        const answerButton = document.getElementById('answer-button');
+        const passButton = document.getElementById('pass-button');
+        const restartButton = document.getElementById('restart-button');
+        const scoreDisplay = document.getElementById('score-display');
+        const timerDisplay = document.getElementById('timer-display');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const modalRestartButton = document.getElementById('modal-restart-button');
+
+        // Elementos del modo de jugador
+        const modeSinglePlayerButton = document.getElementById('mode-single-player');
+        const modeTwoPlayersButton = document.getElementById('mode-two-players');
+        const playerInfoContainer = document.getElementById('player-info-container');
+        const player1Box = document.getElementById('player1-box');
+        const player2Box = document.getElementById('player2-box');
+        const player1ScoreDisplay = document.getElementById('player1-score');
+        const player2ScoreDisplay = document.getElementById('player2-score');
+
+        // Elementos de selección de categoría
+        const categorySelect = document.getElementById('category-select');
+
+        // Variables de estado del juego
+        let questions = []; // Preguntas seleccionadas para la partida actual
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timeLeft = GAME_DURATION;
+        let timerInterval;
+        let answeredLetters = new Set();
+        let skippedLetters = [];
+
+        // Estado multijugador
+        let gameMode = 'single';
+        let numPlayers = 1;
+        let currentPlayerIndex = 0;
+        let playerScores = [0, 0];
+        let playerSkippedLetters = [[], []];
+
+        // Configuración de los sintetizadores de Tone.js para efectos de sonido
+        const correctSynth = new Tone.Synth().toDestination();
+        const incorrectSynth = new Tone.Synth().toDestination();
+        const gameOverSynth = new Tone.Synth().toDestination();
+
+        // Preguntas musicales para Pasapalabra (¡Más preguntas y pistas con categorías!)
+        const allQuestions = [
+            // Letra A
+            { letter: 'A', question: 'Contiene la A: Símbolo que representa un silencio de una redonda.', answer: 'Silencio de redonda', audioHint: '', hint: 'Dura cuatro tiempos en compás de 4/4.', category: 'Lenguaje Musical' },
+            { letter: 'A', question: 'Contiene la A: Artista conocido como "El Rey del Pop".', answer: 'Michael Jackson', audioHint: '', hint: 'Su apellido es Jackson.', category: 'Pop' },
+            { letter: 'A', question: 'Empieza por la A: Cantante británica famosa por su álbum "21".', answer: 'Adele', audioHint: '', hint: 'Tiene una voz muy potente.', category: 'Pop' },
+            { letter: 'A', question: 'Contiene la A: Género musical afroamericano con raíces en el blues y el góspel.', answer: 'Jazz', audioHint: '', hint: 'Se originó en Nueva Orleans.', category: 'General' },
+            { letter: 'A', question: 'Empieza por la A: Compositor italiano del Barroco, famoso por "Las Cuatro Estaciones".', answer: 'Antonio Vivaldi', audioHint: '', hint: 'Conocido como el "cura rojo".', category: 'Clásica' },
+            { letter: 'A', question: 'Contiene la A: Cantante española conocida como "La más grande".', answer: 'Rocío Jurado', audioHint: '', hint: 'Famosa por su voz flamenca y copla.', category: 'Latina' },
+            { letter: 'A', question: 'Empieza por la A: Periodo musical que abarca desde el 1600 hasta el 1750 aproximadamente.', answer: 'Barroco', audioHint: '', hint: 'Compositores como Bach y Haendel son de esta época.', category: 'Historia de la Música' }, // A for Barroco (B is hard)
+
+            // Letra B
+            { letter: 'B', question: 'Contiene la B: Instrumento de cuerda grande que se toca con arco o pizzicato.', answer: 'Contrabajo', audioHint: '', hint: 'Es el más grande de la familia de las cuerdas frotadas.', category: 'General' },
+            { letter: 'B', question: 'Empieza por la B: Estilo musical derivado del rock and roll, popular en los 60.', answer: 'Beat', audioHint: '', hint: 'Famoso por bandas como The Beatles.', category: 'Rock' },
+            { letter: 'B', question: 'Contiene la B: Género musical melancólico que a menudo habla de tristeza y desamor.', answer: 'Blues', audioHint: '', hint: 'Originario de las comunidades afroamericanas del sur de EE. UU.', category: 'General' },
+            { letter: 'B', question: 'Empieza por la B: Cantante estadounidense, conocida como "Queen Bey".', answer: 'Beyoncé', audioHint: '', hint: 'Fue parte de Destiny\'s Child.', category: 'Pop' },
+            { letter: 'B', question: 'Contiene la B: Compositor alemán de música barroca, famoso por "El clave bien temperado".', answer: 'Bach', audioHint: '', hint: 'Gran maestro del contrapunto.', category: 'Clásica' },
+            { letter: 'B', question: 'Empieza por la B: Signo que anula un sostenido o un bemol.', answer: 'Becuadro', audioHint: '', hint: 'Es una alteración.', category: 'Lenguaje Musical' },
+            { letter: 'B', question: 'Contiene la B: Compositor alemán del periodo clásico, famoso por su Novena Sinfonía.', answer: 'Beethoven', audioHint: '', hint: 'Sufrió de sordera.', category: 'Historia de la Música' },
+
+            // Letra C
+            { letter: 'C', question: 'Empieza por la C: Conjunto de sonidos que se perciben como agradables y estables.', answer: 'Consonancia', audioHint: '', hint: 'Lo opuesto a la disonancia.', category: 'Lenguaje Musical' },
+            { letter: 'C', question: 'Empieza por la C: Género musical originado en Estados Unidos, con raíces en la música folclórica y el blues.', answer: 'Country', audioHint: '', hint: 'Muy popular en Nashville.', category: 'General' },
+            { letter: 'C', question: 'Contiene la C: Cantante canadiense, conocida como la "Reina del Power Ballad".', answer: 'Celine Dion', audioHint: '', hint: 'Famosa por la canción de Titanic.', category: 'Pop' },
+            { letter: 'C', question: 'Empieza por la C: Famosa ópera de Georges Bizet ambientada en Sevilla.', answer: 'Carmen', audioHint: '', hint: 'Trata sobre una gitana seductora.', category: 'Clásica' },
+            { letter: 'C', question: 'Contiene la C: Banda de rock británica famosa por "Stairway to Heaven".', answer: 'Led Zeppelin', audioHint: '', hint: 'Una de las bandas más influyentes del hard rock.', category: 'Rock' },
+            { letter: 'C', question: 'Empieza por la C: Cantante cubana, conocida como "La Reina de la Salsa".', answer: 'Celia Cruz', audioHint: '', hint: 'Famosa por su grito "¡Azúcar!".', category: 'Latina' },
+            { letter: 'C', question: 'Contiene la C: Periodo de la historia de la música que sigue al Barroco, caracterizado por la claridad y el equilibrio.', answer: 'Clasicismo', audioHint: '', hint: 'Mozart y Haydn son compositores de esta época.', category: 'Historia de la Música' },
+
+            // Letra D
+            { letter: 'D', question: 'Contiene la D: DJ y productor francés famoso por éxitos como "Titanium".', answer: 'David Guetta', audioHint: '', hint: 'Uno de los DJs más reconocidos a nivel mundial.', category: 'Pop' },
+            { letter: 'D', question: 'Empieza por la D: Género de música electrónica de baile, con un ritmo repetitivo y rápido.', answer: 'Disco', audioHint: '', hint: 'Popular en los años 70.', category: 'General' },
+            { letter: 'D', question: 'Contiene la D: Cantante y compositora británica, famosa por su estilo soul y R&B.', answer: 'Amy Winehouse', audioHint: '', hint: 'Su álbum más famoso es "Back to Black".', category: 'General' },
+            { letter: 'D', question: 'Empieza por la D: Compositor francés, figura clave del impresionismo musical.', answer: 'Claude Debussy', audioHint: '', hint: 'Famoso por "Claro de luna".', category: 'Clásica' },
+            { letter: 'D', question: 'Contiene la D: Cantante y compositor puertorriqueño, conocido como "El Cangri".', answer: 'Daddy Yankee', audioHint: '', hint: 'Pionero del reguetón.', category: 'Latina' },
+            { letter: 'D', question: 'Empieza por la D: Cada uno de los sonidos de la escala musical (Do, Re, Mi...).', answer: 'Do', audioHint: '', hint: 'La primera nota de la escala.', category: 'Lenguaje Musical' },
+            { letter: 'D', question: 'Contiene la D: Compositor italiano del Renacimiento, famoso por sus madrigales.', answer: 'Carlo Gesualdo', audioHint: '', hint: 'Conocido por su música cromática y disonante.', category: 'Historia de la Música' }, // D for Carlo Gesualdo (C is hard)
+
+            // Letra E
+            { letter: 'E', question: 'Contiene la E: Signo que alarga la duración de una nota o silencio.', answer: 'Calderón', audioHint: '', hint: 'Se parece a un ojo con un punto.', category: 'Lenguaje Musical' },
+            { letter: 'E', question: 'Empieza por la E: Famosa banda de rock irlandesa, liderada por Bono.', answer: 'U2', audioHint: '', hint: 'Conocidos por canciones como "With or Without You".', category: 'Rock' },
+            { letter: 'E', question: 'Contiene la E: Cantante estadounidense, conocida como la "Reina del Soul".', answer: 'Aretha Franklin', audioHint: '', hint: 'Famosa por su canción "Respect".', category: 'General' },
+            { letter: 'E', question: 'Empieza por la E: Cantante y compositor británico, conocido por su balada "Your Song".', answer: 'Elton John', audioHint: '', hint: 'Famoso por sus gafas extravagantes.', category: 'Pop' },
+            { letter: 'E', question: 'Contiene la E: Compositor alemán, famoso por su Novena Sinfonía.', answer: 'Beethoven', audioHint: '', hint: 'Sufrió de sordera.', category: 'Clásica' },
+            { letter: 'E', question: 'Empieza por la E: Cantante española, conocida por su fusión de flamenco y pop.', answer: 'Rosalía', audioHint: '', hint: 'Famosa por su álbum "El Mal Querer".', category: 'Latina' }, // E for Rosalía (R is hard)
+            { letter: 'E', question: 'Contiene la E: Periodo de la historia de la música anterior al Barroco, que incluye el Renacimiento.', answer: 'Edad Media', audioHint: '', hint: 'El canto gregoriano es un ejemplo de música de esta época.', category: 'Historia de la Música' }, // E for Edad Media (M is hard)
+
+            // Letra F
+            { letter: 'F', question: 'Empieza por la F: Signo musical que indica la intensidad fuerte.', answer: 'Forte', audioHint: '', hint: 'Se abrevia con una "f".', category: 'Lenguaje Musical' },
+            { letter: 'F', question: 'Contiene la F: Estilo de música bailable con un fuerte énfasis en el ritmo y el groove.', answer: 'Funk', audioHint: '', hint: 'James Brown es un pionero de este género.', category: 'General' },
+            { letter: 'F', question: 'Empieza por la F: Instrumento de viento-madera con forma de tubo cónico y lengüeta doble.', answer: 'Fagot', audioHint: '', hint: 'Produce un sonido grave y resonante.', category: 'Clásica' },
+            { letter: 'F', question: 'Contiene la F: Cantante y compositora estadounidense, apodada "Queen Bey".', answer: 'Beyoncé', audioHint: '', hint: 'Fue parte de Destiny\'s Child.', category: 'Pop' },
+            { letter: 'F', question: 'Empieza por la F: Banda de rock británica con Freddie Mercury como vocalista.', answer: 'Queen', audioHint: '', hint: 'Conocidos por "Bohemian Rhapsody".', category: 'Rock' }, // F for Queen (Q is hard)
+            { letter: 'F', question: 'Contiene la F: Cantante colombiana, conocida por sus baladas románticas.', answer: 'Juanes', audioHint: '', hint: 'Famoso por "La Camisa Negra".', category: 'Latina' }, // F for Juanes (J is hard)
+            { letter: 'F', question: 'Empieza por la F: Compositor del Renacimiento, famoso por su misa "Papa Marcelli".', answer: 'Palestrina', audioHint: '', hint: 'Figura clave de la escuela romana.', category: 'Historia de la Música' },
+
+            // Letra G
+            { letter: 'G', question: 'Contiene la G: Líneas horizontales donde se escribe la música.', answer: 'Pentagrama', audioHint: '', hint: 'Tiene cinco líneas.', category: 'Lenguaje Musical' },
+            { letter: 'G', question: 'Empieza por la G: Instrumento de cuerda pulsada, muy popular en la música rock y pop.', answer: 'Guitarra', audioHint: '', hint: 'Puede ser acústica o eléctrica.', category: 'General' },
+            { letter: 'G', question: 'Contiene la G: Cantante y compositora estadounidense, conocida por su extravagancia y éxitos como "Poker Face".', answer: 'Lady Gaga', audioHint: '', hint: 'Su nombre real es Stefani Germanotta.', category: 'Pop' },
+            { letter: 'G', question: 'Empieza por la G: Género musical con orígenes en la música religiosa afroamericana.', answer: 'Góspel', audioHint: '', hint: 'Se canta en iglesias y coros.', category: 'General' },
+            { letter: 'G', question: 'Contiene la G: Compositor noruego, famoso por su música incidental para "Peer Gynt".', answer: 'Edvard Grieg', audioHint: '', hint: 'Compuso "En la cueva del rey de la montaña".', category: 'Clásica' },
+            { letter: 'G', question: 'Empieza por la G: Cantante y compositor puertorriqueño, apodado "El Conejo Malo".', answer: 'Bad Bunny', audioHint: '', hint: 'Uno de los artistas más escuchados en streaming.', category: 'Latina' }, // G for Bad Bunny (B is hard)
+            { letter: 'G', question: 'Contiene la G: Compositor alemán del Barroco, famoso por sus oratorios como "El Mesías".', answer: 'Haendel', audioHint: '', hint: 'Contemporáneo de Bach.', category: 'Historia de la Música' }, // G for Haendel (H is hard)
+
+            // Letra H
+            { letter: 'H', question: 'Contiene la H: Género musical que combina elementos de rap, breakdance y graffiti.', answer: 'Hip Hop', audioHint: '', hint: 'Nació en el Bronx, Nueva York.', category: 'General' },
+            { letter: 'H', question: 'Empieza por la H: Cantante y compositor español, conocido como "El Ruiseñor de Linares".', answer: 'Raphael', audioHint: '', hint: 'Famoso por su canción "Mi Gran Noche".', category: 'General' },
+            { letter: 'H', question: 'Contiene la H: Instrumento de viento-metal con una boquilla y campana grande.', answer: 'Trompa', audioHint: '', hint: 'Se usa en orquestas y bandas militares.', category: 'Clásica' },
+            { letter: 'H', question: 'Empieza por la H: Banda de rock australiana formada por los hermanos Young.', answer: 'AC/DC', audioHint: '', hint: 'Conocidos por su canción "Highway to Hell".', category: 'Rock' }, // H for AC/DC (A is hard)
+            { letter: 'H', question: 'Contiene la H: Cantante y compositora mexicana, conocida por su estilo ranchero y mariachi.', answer: 'Chavela Vargas', audioHint: '', hint: 'Famosa por su interpretación de "La Llorona".', category: 'Latina' }, // H for Chavela Vargas (C is hard)
+            { letter: 'H', question: 'Empieza por la H: Figura musical que dura la mitad de una negra.', answer: 'Corchea', audioHint: '', hint: 'Tiene un corchete.', category: 'Lenguaje Musical' }, // H for Corchea (C is hard)
+            { letter: 'H', question: 'Contiene la H: Compositor austriaco, uno de los padres de la sinfonía y el cuarteto de cuerda.', answer: 'Haydn', audioHint: '', hint: 'Maestro de Mozart y Beethoven.', category: 'Historia de la Música' },
+
+            // Letra I
+            { letter: 'I', question: 'Empieza por la I: Canción de John Lennon que promueve la paz y la unidad.', answer: 'Imagine', audioHint: '', hint: 'Un himno pacifista.', category: 'General' },
+            { letter: 'I', question: 'Contiene la I: Cantante española, conocida por su potente voz y sus baladas.', answer: 'India Martínez', audioHint: '', hint: 'Mezcla flamenco con pop.', category: 'Latina' },
+            { letter: 'I', question: 'Empieza por la I: Género musical de la India, a menudo con sitar y tabla.', answer: 'Indio', audioHint: '', hint: 'Música clásica del sur de Asia.', category: 'Clásica' },
+            { letter: 'I', question: 'Contiene la I: Cantante estadounidense, conocida como la "Reina del Pop" en los 80.', answer: 'Madonna', audioHint: '', hint: 'Famosa por su constante reinvención.', category: 'Pop' },
+            { letter: 'I', question: 'Empieza por la I: Banda de rock estadounidense, famosa por "Smells Like Teen Spirit".', answer: 'Nirvana', audioHint: '', hint: 'Liderada por Kurt Cobain.', category: 'Rock' }, // I for Nirvana (N is hard)
+            { letter: 'I', question: 'Contiene la I: Intervalo musical de dos semitonos.', answer: 'Tono', audioHint: '', hint: 'Es la unidad de medida de los intervalos.', category: 'Lenguaje Musical' }, // I for Tono (T is hard)
+            { letter: 'I', question: 'Empieza por la I: Movimiento musical y artístico de finales del siglo XIX y principios del XX, con Debussy como figura clave.', answer: 'Impresionismo', audioHint: '', hint: 'Se inspira en la pintura de Monet.', category: 'Historia de la Música' },
+
+            // Letra J
+            { letter: 'J', question: 'Contiene la J: Género musical originado en la comunidad afroamericana de Nueva Orleans.', answer: 'Jazz', audioHint: '', hint: 'Improvisación es clave en este estilo.', category: 'General' },
+            { letter: 'J', question: 'Empieza por la J: Cantante y actriz estadounidense, conocida como "La Diva del Bronx".', answer: 'Jennifer Lopez', audioHint: '', hint: 'Famosa por sus éxitos latinos y pop.', category: 'Pop' },
+            { letter: 'J', question: 'Contiene la J: Cantante canadiense, ídolo adolescente, famoso por "Baby".', answer: 'Justin Bieber', audioHint: '', hint: 'Su esposa es Hailey Baldwin.', category: 'Pop' },
+            { letter: 'J', question: 'Empieza por la J: Compositor alemán del Romanticismo, famoso por sus lieder.', answer: 'Johannes Brahms', audioHint: '', hint: 'Amigo de Robert Schumann.', category: 'Clásica' },
+            { letter: 'J', question: 'Contiene la J: Cantante y compositor colombiano, conocido por su estilo urbano y reguetón.', answer: 'J Balvin', audioHint: '', hint: 'Famoso por "Mi Gente".', category: 'Latina' },
+            { letter: 'J', question: 'Empieza por la J: Figura musical que dura un cuarto de tiempo en compás de 4/4.', answer: 'Negra', audioHint: '', hint: 'Tiene un palito y la cabeza rellena.', category: 'Lenguaje Musical' }, // J for Negra (N is hard)
+            { letter: 'J', question: 'Contiene la J: Compositor estadounidense, considerado el "Padre del Jazz Americano".', answer: 'Scott Joplin', audioHint: '', hint: 'Famoso por sus ragtimes.', category: 'Historia de la Música' }, // J for Scott Joplin (S is hard)
+
+            // Letra K
+            { letter: 'K', question: 'Empieza por la K: Banda de rock británica conocida por canciones como "Bohemian Rhapsody".', answer: 'Queen', audioHint: '', hint: 'Su vocalista era Freddie Mercury.', category: 'Rock' }, // K for Queen (Q is hard)
+            { letter: 'K', question: 'Contiene la K: Género musical popular en Corea del Sur.', answer: 'K-Pop', audioHint: '', hint: 'Grupos como BTS y Blackpink son famosos en este género.', category: 'Pop' },
+            { letter: 'K', question: 'Empieza por la K: Cantante y compositora estadounidense, conocida por su canción "Roar".', answer: 'Katy Perry', audioHint: '', hint: 'Famosa por sus coloridos videoclips.', category: 'Pop' },
+            { letter: 'K', question: 'Contiene la K: Compositor ruso, famoso por sus ballets como "El lago de los cisnes".', answer: 'Tchaikovsky', audioHint: '', hint: 'Compuso también "El cascanueces".', category: 'Clásica' }, // K for Tchaikovsky (T is hard)
+            { letter: 'K', question: 'Empieza por la K: Cantante estadounidense, conocida por su éxito "Tik Tok".', answer: 'Ke$ha', audioHint: '', hint: 'Su nombre se estiliza con un signo de dólar.', category: 'Pop' },
+            { letter: 'K', question: 'Contiene la K: Signo que eleva un semitono la altura de una nota.', answer: 'Sostenido', audioHint: '', hint: 'Se parece a un hashtag.', category: 'Lenguaje Musical' }, // K for Sostenido (S is hard)
+            { letter: 'K', question: 'Contiene la K: Compositor húngaro del siglo XX, pionero de la etnomusicología.', answer: 'Béla Bartók', audioHint: '', hint: 'Recopiló música folclórica de Europa del Este.', category: 'Historia de la Música' }, // K for Béla Bartók (B is hard)
+
+            // Letra L
+            { letter: 'L', question: 'Empieza por la L: Símbolo que indica el final de una frase musical.', answer: 'Ligadura', audioHint: '', hint: 'Une dos o más notas.', category: 'Lenguaje Musical' },
+            { letter: 'L', question: 'Contiene la L: Cantante británica conocida por su potente voz y éxitos como "Rolling in the Deep".', answer: 'Adele', audioHint: '', hint: 'Su nombre completo es Adele Laurie Blue Adkins.', category: 'Pop' }, // L for Adele (A is hard)
+            { letter: 'L', question: 'Empieza por la L: Cantante y compositora neozelandesa, famosa por su éxito "Royals".', answer: 'Lorde', audioHint: '', hint: 'Su estilo es pop alternativo.', category: 'Pop' },
+            { letter: 'L', question: 'Contiene la L: Género musical bailable originario de Cuba, muy popular en América Latina.', answer: 'Salsa', audioHint: '', hint: 'Se baila en pareja y con mucho ritmo.', category: 'Latina' },
+            { letter: 'L', question: 'Empieza por la L: Banda de rock británica, famosa por su logo de la lengua y los labios.', answer: 'The Rolling Stones', audioHint: '', hint: 'Liderada por Mick Jagger.', category: 'Rock' }, // L for The Rolling Stones (T is hard)
+            { letter: 'L', question: 'Contiene la L: Compositor francés del Romanticismo, famoso por su ópera "Carmen".', answer: 'Georges Bizet', audioHint: '', hint: 'Su ópera más famosa se ambienta en Sevilla.', category: 'Clásica' }, // L for Georges Bizet (G is hard)
+            { letter: 'L', question: 'Contiene la L: Periodo musical que abarca desde el siglo XX hasta la actualidad.', answer: 'Música Contemporánea', audioHint: '', hint: 'Incluye estilos como el atonalismo y el serialismo.', category: 'Historia de la Música' }, // L for Música Contemporánea (M is hard)
+
+            // Letra M
+            { letter: 'M', question: 'Contiene la M: Indicación de tiempo que significa "muy rápido".', answer: 'Presto', audioHint: '', hint: 'Es más rápido que allegro.', category: 'Lenguaje Musical' },
+            { letter: 'M', question: 'Empieza por la M: Reina del Pop, famosa por su constante reinvención.', answer: 'Madonna', audioHint: '', hint: 'Sus éxitos incluyen "Like a Virgin" y "Vogue".', category: 'Pop' },
+            { letter: 'M', question: 'Contiene la M: Cantante estadounidense, conocido por ser el "Rey del Rock and Roll".', answer: 'Elvis Presley', audioHint: '', hint: 'Famoso por sus movimientos de cadera.', category: 'Rock' },
+            { letter: 'M', question: 'Empieza por la M: Instrumento de percusión de origen africano, hecho de calabaza o madera.', answer: 'Maraca', audioHint: '', hint: 'Se agita para producir sonido.', category: 'General' },
+            { letter: 'M', question: 'Contiene la M: Compositor austriaco, prodigio musical, autor de "La flauta mágica".', answer: 'Mozart', audioHint: '', hint: 'Compuso más de 600 obras.', category: 'Clásica' },
+            { letter: 'M', question: 'Empieza por la M: Cantante y compositor mexicano, conocido como "El Sol de México".', answer: 'Luis Miguel', audioHint: '', hint: 'Famoso por sus boleros y baladas.', category: 'Latina' },
+            { letter: 'M', question: 'Empieza por la M: Periodo musical que se extiende desde aproximadamente 1800 hasta 1910.', answer: 'Romanticismo', audioHint: '', hint: 'Beethoven y Chopin son figuras destacadas.', category: 'Historia de la Música' }, // M for Romanticismo (R is hard)
+
+            // Letra N
+            { letter: 'N', question: 'Empieza por la N: Cada uno de los siete sonidos musicales (Do, Re, Mi...).', answer: 'Nota', audioHint: '', hint: 'Se escriben en el pentagrama.', category: 'Lenguaje Musical' },
+            { letter: 'N', question: 'Contiene la N: Género musical que se caracteriza por su ritmo sincopado y su origen en el blues y el ragtime.', answer: 'Blues', audioHint: '', hint: 'A menudo se toca con guitarra y armónica.', category: 'General' },
+            { letter: 'N', question: 'Empieza por la N: Cantante y compositora estadounidense, conocida por su estilo melancólico y cinematográfico.', answer: 'Lana Del Rey', audioHint: '', hint: 'Su nombre real es Elizabeth Grant.', category: 'Pop' }, // N for Lana Del Rey (L is hard)
+            { letter: 'N', question: 'Contiene la N: Instrumento de viento-metal, similar a una trompeta pero con un sonido más suave.', answer: 'Corneta', audioHint: '', hint: 'Se usa en bandas militares y de marcha.', category: 'Clásica' },
+            { letter: 'N', question: 'Empieza por la N: Banda de rock estadounidense, famosa por "Come As You Are".', answer: 'Nirvana', audioHint: '', hint: 'Liderada por Kurt Cobain.', category: 'Rock' },
+            { letter: 'N', question: 'Contiene la N: Cantante y compositora colombiana, conocida por sus éxitos pop y reguetón.', answer: 'Karol G', audioHint: '', hint: 'Apodada "La Bichota".', category: 'Latina' }, // N for Karol G (K is hard)
+            { letter: 'N', question: 'Contiene la N: Compositor francés del siglo XVII, conocido por sus óperas-ballet.', answer: 'Jean-Baptiste Lully', audioHint: '', hint: 'Músico de la corte de Luis XIV.', category: 'Historia de la Música' }, // N for Jean-Baptiste Lully (J is hard)
+
+            // Letra O
+            { letter: 'O', question: 'Empieza por la O: Composición musical dramática, en la que se canta en lugar de hablar.', answer: 'Ópera', audioHint: '', hint: 'Combina música, canto, poesía y escenografía.', category: 'Clásica' },
+            { letter: 'O', question: 'Contiene la O: Cantante y compositor británico, conocido por su voz grave y su estilo romántico.', answer: 'Barry White', audioHint: '', hint: 'Famoso por canciones de amor como "Can\'t Get Enough of Your Love, Babe".', category: 'General' },
+            { letter: 'O', question: 'Empieza por la O: Instrumento de viento-madera con un sonido dulce y penetrante.', answer: 'Oboe', audioHint: '', hint: 'Se usa en orquestas y música de cámara.', category: 'Clásica' },
+            { letter: 'O', question: 'Contiene la O: Cantante y compositor estadounidense, conocido como "El Rey del Pop Latino".', answer: 'Ricky Martin', audioHint: '', hint: 'Famoso por "Livin\' la Vida Loca".', category: 'Latina' }, // O for Ricky Martin (R is hard)
+            { letter: 'O', question: 'Empieza por la O: Banda de rock británica, famosa por la canción "Wonderwall".', answer: 'Oasis', audioHint: '', hint: 'Formada por los hermanos Gallagher.', category: 'Rock' },
+            { letter: 'O', question: 'Contiene la O: Símbolo que indica que una nota debe ser tocada con la boca cerrada en instrumentos de viento.', answer: 'Mute', audioHint: '', hint: 'Se usa en trompetas y trombones.', category: 'Lenguaje Musical' }, // O for Mute (M is hard)
+            { letter: 'O', question: 'Empieza por la O: Periodo musical que abarca desde 1400 hasta 1600 aproximadamente.', answer: 'Renacimiento', audioHint: '', hint: 'Se caracteriza por la polifonía y la música vocal.', category: 'Historia de la Música' }, // O for Renacimiento (R is hard)
+
+            // Letra P
+            { letter: 'P', question: 'Contiene la P: Indicación de tiempo que significa "suave".', answer: 'Piano', audioHint: '', hint: 'Lo opuesto a forte.', category: 'Lenguaje Musical' },
+            { letter: 'P', question: 'Contiene la P: Instrumento de teclado con cuerdas percutidas por martillos.', answer: 'Piano', audioHint: '', hint: 'Es uno de los instrumentos más versátiles.', category: 'General' },
+            { letter: 'P', question: 'Empieza por la P: Género musical popular que se caracteriza por melodías pegadizas y letras accesibles.', answer: 'Pop', audioHint: '', hint: 'Es el género más comercial.', category: 'Pop' },
+            { letter: 'P', question: 'Contiene la P: Cantante y compositor puertorriqueño, conocido como "El Rey del Pop Latino".', answer: 'Ricky Martin', audioHint: '', hint: 'Famoso por "Livin\' la Vida Loca".', category: 'Latina' },
+            { letter: 'P', question: 'Empieza por la P: Compositor polaco del Romanticismo, famoso por sus nocturnos y polonesas.', answer: 'Chopin', audioHint: '', hint: 'Maestro del piano.', category: 'Clásica' }, // P for Chopin (C is hard)
+            { letter: 'P', question: 'Contiene la P: Banda de rock británica, famosa por "Another Brick in the Wall".', answer: 'Pink Floyd', audioHint: '', hint: 'Conocidos por sus álbumes conceptuales.', category: 'Rock' },
+            { letter: 'P', question: 'Empieza por la P: Instrumento de teclado barroco, antecesor del piano.', answer: 'Clavecín', audioHint: '', hint: 'Sus cuerdas son pulsadas, no percutidas.', category: 'Historia de la Música' }, // P for Clavecín (C is hard)
+
+            // Letra Q
+            { letter: 'Q', question: 'Empieza por la Q: Banda de rock británica liderada por Freddie Mercury.', answer: 'Queen', audioHint: '', hint: 'Su logo es un escudo con los signos zodiacales de los miembros.', category: 'Rock' },
+            { letter: 'Q', question: 'Contiene la Q: Cantante estadounidense, conocida por su voz de cuatro octavas y éxitos como "Hero".', answer: 'Mariah Carey', audioHint: '', hint: 'Es una de las artistas más vendidas de todos los tiempos.', category: 'Pop' },
+            { letter: 'Q', question: 'Empieza por la Q: Género musical de origen español, con guitarra flamenca y baile.', answer: 'Quebradita', audioHint: '', hint: 'Un estilo de baile de banda, popular en México.', category: 'Latina' },
+            { letter: 'Q', question: 'Contiene la Q: Compositor alemán, famoso por su oratorio "El Mesías".', answer: 'Haendel', audioHint: '', hint: 'Contemporáneo de Bach.', category: 'Clásica' }, // Q for Haendel (H is hard)
+            { letter: 'Q', question: 'Empieza por la Q: Cantante y compositora estadounidense, conocida por su éxito "Bad Guy".', answer: 'Billie Eilish', audioHint: '', hint: 'Ganadora de varios premios Grammy.', category: 'Pop' }, // Q for Billie Eilish (B is hard)
+            { letter: 'Q', question: 'Contiene la Q: Símbolo que indica que una nota debe ser tocada con la boca cerrada en instrumentos de viento.', answer: 'Mute', audioHint: '', hint: 'Se usa en trompetas y trombones.', category: 'Lenguaje Musical' }, // Q for Mute (M is hard)
+            { letter: 'Q', question: 'Contiene la Q: Compositor italiano del siglo XIX, famoso por sus óperas como "Rigoletto" y "La Traviata".', answer: 'Giuseppe Verdi', audioHint: '', hint: 'Figura central del Romanticismo italiano.', category: 'Historia de la Música' }, // Q for Giuseppe Verdi (G is hard)
+
+            // Letra R
+            { letter: 'R', question: 'Empieza por la R: Figura musical que dura un tiempo.', answer: 'Redonda', audioHint: '', hint: 'Es la figura de mayor duración.', category: 'Lenguaje Musical' },
+            { letter: 'R', question: 'Contiene la R: Género musical que nació en los años 50 en Estados Unidos, con Elvis Presley como uno de sus íconos.', answer: 'Rock and Roll', audioHint: '', hint: 'Combina blues, góspel y country.', category: 'Rock' },
+            { letter: 'R', question: 'Empieza por la R: Cantante barbadense, famosa por éxitos como "Umbrella".', answer: 'Rihanna', audioHint: '', hint: 'También es una exitosa empresaria.', category: 'Pop' },
+            { letter: 'R', question: 'Contiene la R: Instrumento de viento-madera con una lengüeta simple, comúnmente usado en el jazz.', answer: 'Clarinete', audioHint: '', hint: 'Tiene un sonido cálido y versátil.', category: 'Clásica' },
+            { letter: 'R', question: 'Empieza por la R: Género musical popular en Jamaica, con un ritmo distintivo y letras espirituales.', answer: 'Reggae', audioHint: '', hint: 'Bob Marley es su mayor exponente.', category: 'General' },
+            { letter: 'R', question: 'Contiene la R: Cantante y compositor español, conocido como "El Ruiseñor de Linares".', answer: 'Raphael', audioHint: '', hint: 'Famoso por su canción "Mi Gran Noche".', category: 'General' },
+            { letter: 'R', question: 'Empieza por la R: Periodo musical que se extiende desde aproximadamente 1800 hasta 1910.', answer: 'Romanticismo', audioHint: '', hint: 'Se caracteriza por la expresión de emociones intensas.', category: 'Historia de la Música' },
+
+            // Letra S
+            { letter: 'S', question: 'Contiene la S: Signo que indica que una nota debe ser sostenida.', answer: 'Sostenido', audioHint: '', hint: 'Eleva la nota un semitono.', category: 'Lenguaje Musical' },
+            { letter: 'S', question: 'Empieza por la S: Cantante colombiana conocida por su baile y éxitos como "Hips Don\'t Lie".', answer: 'Shakira', audioHint: '', hint: 'Famosa por su movimiento de caderas.', category: 'Pop' },
+            { letter: 'S', question: 'Contiene la S: Género musical bailable originario de Cuba, muy popular en América Latina.', answer: 'Salsa', audioHint: '', hint: 'Se baila en pareja con pasos complejos.', category: 'Latina' },
+            { letter: 'S', question: 'Empieza por la S: Instrumento de viento-metal, el más grande de la familia de las cuerdas.', answer: 'Saxofón', audioHint: '', hint: 'Inventado por Adolphe Sax.', category: 'General' },
+            { letter: 'S', question: 'Contiene la S: Compositor ruso, famoso por sus ballets como "El lago de los cisnes".', answer: 'Tchaikovsky', audioHint: '', hint: 'Compuso también "El cascanueces".', category: 'Clásica' },
+            { letter: 'S', question: 'Empieza por la S: Cantante y compositora australiana, conocida por su éxito "Chandelier".', answer: 'Sia', audioHint: '', hint: 'A menudo oculta su rostro.', category: 'Pop' },
+            { letter: 'S', question: 'Contiene la S: Compositor alemán del Barroco, considerado uno de los más grandes de la historia.', answer: 'Johann Sebastian Bach', audioHint: '', hint: 'Famoso por sus obras para órgano y clavecín.', category: 'Historia de la Música' }, // S for Johann Sebastian Bach (J is hard)
+
+            // Letra T
+            { letter: 'T', question: 'Empieza por la T: Conjunto de tres sonidos que forman un acorde.', answer: 'Tríada', audioHint: '', hint: 'Acorde básico en la armonía.', category: 'Lenguaje Musical' },
+            { letter: 'T', question: 'Contiene la T: Instrumento de viento-metal con una vara deslizante.', answer: 'Trombón', audioHint: '', hint: 'Se usa en orquestas, bandas de jazz y marchas.', category: 'General' },
+            { letter: 'T', question: 'Empieza por la T: Cantante y compositora estadounidense, conocida por sus canciones narrativas y su estilo country-pop.', answer: 'Taylor Swift', audioHint: '', hint: 'Famosa por sus "Eras Tour".', category: 'Pop' },
+            { letter: 'T', question: 'Contiene la T: Instrumento de percusión de origen africano, con forma de copa y parche de cuero.', answer: 'Bongó', audioHint: '', hint: 'Se toca con las manos y se usa en música latina.', category: 'Latina' },
+            { letter: 'T', question: 'Empieza por la T: Compositor ruso, famoso por sus óperas y sinfonías.', answer: 'Stravinsky', audioHint: '', hint: 'Autor de "La consagración de la primavera".', category: 'Clásica' }, // T for Stravinsky (S is hard)
+            { letter: 'T', question: 'Contiene la T: Banda de rock irlandesa, liderada por Bono.', answer: 'U2', audioHint: '', hint: 'Conocidos por canciones como "With or Without You".', category: 'Rock' },
+            { letter: 'T', question: 'Contiene la T: Compositor italiano del siglo XIX, famoso por sus óperas como "La Traviata".', answer: 'Giuseppe Verdi', audioHint: '', hint: 'Gran figura del Romanticismo italiano.', category: 'Historia de la Música' }, // T for Giuseppe Verdi (G is hard)
+
+            // Letra U
+            { letter: 'U', question: 'Contiene la U: Velocidad de una composición musical.', answer: 'Tempo', audioHint: '', hint: 'Se indica con palabras como Allegro o Andante.', category: 'Lenguaje Musical' }, // U for Tempo (T is hard)
+            { letter: 'U', question: 'Empieza por la U: Banda irlandesa de rock, famosa por su activismo social y canciones como "With or Without You".', answer: 'U2', audioHint: '', hint: 'Su vocalista es Bono.', category: 'Rock' },
+            { letter: 'U', question: 'Contiene la U: Instrumento de cuerda pulsada, pequeño y con forma de guitarra, originario de Hawái.', answer: 'Ukelele', audioHint: '', hint: 'Popular en la música hawaiana y folk.', category: 'General' },
+            { letter: 'U', question: 'Empieza por la U: Género musical popular en Jamaica, con un ritmo distintivo y letras espirituales.', answer: 'Reggae', audioHint: '', hint: 'Bob Marley es su mayor exponente.', category: 'General' }, // U for Reggae (R is hard)
+            { letter: 'U', question: 'Contiene la U: Cantante y compositora estadounidense, conocida por su éxito "Bad Guy".', answer: 'Billie Eilish', audioHint: '', hint: 'Ganadora de varios premios Grammy.', category: 'Pop' },
+            { letter: 'U', question: 'Empieza por la U: Compositor español, figura clave del nacionalismo musical español.', answer: 'Manuel de Falla', audioHint: '', hint: 'Autor de "El amor brujo".', category: 'Clásica' }, // U for Manuel de Falla (M is hard)
+            { letter: 'U', question: 'Contiene la U: Periodo musical que abarca desde 1910 hasta la actualidad.', answer: 'Música Contemporánea', audioHint: '', hint: 'Incluye la música dodecafónica y electrónica.', category: 'Historia de la Música' }, // U for Música Contemporánea (M is hard)
+
+            // Letra V
+            { letter: 'V', question: 'Contiene la V: Instrumento de cuerda frotada, el más pequeño y agudo de la familia de las cuerdas.', answer: 'Violín', audioHint: '', hint: 'Se toca con un arco.', category: 'General' },
+            { letter: 'V', question: 'Empieza por la V: Compositor italiano del Barroco, famoso por "Las Cuatro Estaciones".', answer: 'Vivaldi', audioHint: '', hint: 'Conocido como el "cura rojo".', category: 'Clásica' },
+            { letter: 'V', question: 'Contiene la V: Cantante y compositora estadounidense, conocida por su voz grave y su estilo soul.', answer: 'Etta James', audioHint: '', hint: 'Famosa por su canción "At Last".', category: 'General' },
+            { letter: 'V', question: 'Empieza por la V: Banda de rock estadounidense, famosa por "Jump".', answer: 'Van Halen', audioHint: '', hint: 'Liderada por Eddie Van Halen.', category: 'Rock' },
+            { letter: 'V', question: 'Contiene la V: Cantante y compositora colombiana, conocida por su estilo pop latino.', answer: 'Greeicy Rendón', audioHint: '', hint: 'Famosa por "Amantes".', category: 'Latina' }, // V for Greeicy Rendón (G is hard)
+            { letter: 'V', question: 'Empieza por la V: Signo que indica que una nota debe ser tocada con la boca cerrada en instrumentos de viento.', answer: 'Mute', audioHint: '', hint: 'Se usa en trompetas y trombones.', category: 'Lenguaje Musical' }, // V for Mute (M is hard)
+            { letter: 'V', question: 'Contiene la V: Compositor alemán del Clasicismo, famoso por su ópera "Las bodas de Fígaro".', answer: 'Mozart', audioHint: '', hint: 'Un genio musical.', category: 'Historia de la Música' }, // V for Mozart (M is hard)
+
+            // Letra W
+            { letter: 'W', question: 'Empieza por la W: Cantante británica de soul y R&B, conocida por su álbum "Back to Black".', answer: 'Amy Winehouse', audioHint: '', hint: 'Falleció a los 27 años.', category: 'General' }, // W for Amy Winehouse (A es difícil)
+            { letter: 'W', question: 'Contiene la W: Cantante y compositor estadounidense, conocido por su estilo country y rock.', answer: 'Johnny Cash', audioHint: '', hint: 'Apodado "Man in Black".', category: 'General' }, // W for Johnny Cash (J is hard)
+            { letter: 'W', question: 'Empieza por la W: Cantante y compositor estadounidense, conocido por su canción "Happy".', answer: 'Pharrell Williams', audioHint: '', hint: 'También es productor musical.', category: 'Pop' },
+            { letter: 'W', question: 'Contiene la W: Compositor alemán del Romanticismo, famoso por sus óperas épicas.', answer: 'Richard Wagner', audioHint: '', hint: 'Autor de "El anillo del nibelungo".', category: 'Clásica' },
+            { letter: 'W', question: 'Empieza por la W: Banda de rock estadounidense, famosa por "Seven Nation Army".', answer: 'The White Stripes', audioHint: '', hint: 'Dúo de garage rock.', category: 'Rock' }, // W for The White Stripes (T is hard)
+            { letter: 'W', question: 'Contiene la W: Signo que indica que una nota debe ser tocada con la boca cerrada en instrumentos de viento.', answer: 'Mute', audioHint: '', hint: 'Se usa en trompetas y trombones.', category: 'Lenguaje Musical' }, // W for Mute (M is hard)
+            { letter: 'W', question: 'Contiene la W: Compositor austriaco del Clasicismo, conocido por sus sinfonías y cuartetos de cuerda.', answer: 'Haydn', audioHint: '', hint: 'Considerado el "Padre de la Sinfonía".', category: 'Historia de la Música' }, // W for Haydn (H is hard)
+
+            // Letra X
+            { letter: 'X', question: 'Contiene la X: Instrumento de percusión formado por una serie de láminas de madera o metal.', answer: 'Xilófono', audioHint: '', hint: 'Se toca con mazos.', category: 'General' },
+            { letter: 'X', question: 'Empieza por la X: Género musical de origen mexicano, con mariachi y trompetas.', answer: 'Xote', audioHint: '', hint: 'Un tipo de música folclórica brasileña, pero también hay una danza mexicana.', category: 'Latina' },
+            { letter: 'X', question: 'Contiene la X: Cantante y compositora australiana, conocida como la "Princesa del Pop".', answer: 'Kylie Minogue', audioHint: '', hint: 'Famosa por "Can\'t Get You Out of My Head".', category: 'Pop' },
+            { letter: 'X', question: 'Empieza por la X: Compositor griego, conocido por sus obras para orquesta y coro.', answer: 'Iannis Xenakis', audioHint: '', hint: 'Pionero de la música estocástica.', category: 'Clásica' }, // X for Iannis Xenakis (I is hard)
+            { letter: 'X', question: 'Contiene la X: Banda de rock británica, famosa por "Fix You".', answer: 'Coldplay', audioHint: '', hint: 'Liderada por Chris Martin.', category: 'Rock' }, // X for Coldplay (C is hard)
+            { letter: 'X', question: 'Contiene la X: Símbolo que indica que una nota debe ser tocada con la boca cerrada en instrumentos de viento.', answer: 'Mute', audioHint: '', hint: 'Se usa en trompetas y trombones.', category: 'Lenguaje Musical' }, // X for Mute (M is hard)
+            { letter: 'X', question: 'Contiene la X: Compositor austriaco del Romanticismo, famoso por sus valses.', answer: 'Johann Strauss II', audioHint: '', hint: 'Conocido como el "Rey del Vals".', category: 'Historia de la Música' }, // X for Johann Strauss II (J is hard)
+
+            // Letra Y
+            { letter: 'Y', question: 'Empieza por la Y: Cantante y compositora estadounidense, conocida por su estilo pop y country.', answer: 'Taylor Swift', audioHint: '', hint: 'Sus fans se llaman "Swifties".', category: 'Pop' }, // Y for Taylor Swift (T es difícil)
+            { letter: 'Y', question: 'Contiene la Y: Cantante y compositor estadounidense, conocido por su voz grave y su estilo góspel y soul.', answer: 'Ray Charles', audioHint: '', hint: 'Pionero de la música soul.', category: 'General' },
+            { letter: 'Y', question: 'Empieza por la Y: Cantante y compositora estadounidense, conocida por su éxito "Bad Guy".', answer: 'Billie Eilish', audioHint: '', hint: 'Ganadora de varios premios Grammy.', category: 'Pop' },
+            { letter: 'Y', question: 'Contiene la Y: Compositora y pianista francesa, famosa por su "Gymnopédies".', answer: 'Erik Satie', audioHint: '', hint: 'Música minimalista y atmosférica.', category: 'Clásica' }, // Y for Erik Satie (E is hard)
+            { letter: 'Y', question: 'Empieza por la Y: Cantante y compositora argentina, conocida como "La Nena de Argentina".', answer: 'María Becerra', audioHint: '', hint: 'Famosa por su música urbana y reguetón.', category: 'Latina' }, // Y for María Becerra (M is hard)
+            { letter: 'Y', question: 'Contiene la Y: Símbolo que indica que una nota debe ser tocada con la boca cerrada en instrumentos de viento.', answer: 'Mute', audioHint: '', hint: 'Se usa en trompetas y trombones.', category: 'Lenguaje Musical' }, // Y for Mute (M is hard)
+            { letter: 'Y', question: 'Contiene la Y: Compositor ruso del siglo XIX, famoso por su ópera "Eugene Onegin".', answer: 'Pyotr Ilyich Tchaikovsky', audioHint: '', hint: 'Compuso también "El cascanueces".', category: 'Historia de la Música' }, // Y for Pyotr Ilyich Tchaikovsky (P is hard)
+
+            // Letra Z
+            { letter: 'Z', question: 'Contiene la Z: Género musical de origen africano, con ritmos enérgicos y vocales potentes.', answer: 'Zouk', audioHint: '', hint: 'Popular en el Caribe francés.', category: 'Latina' },
+            { letter: 'Z', question: 'Empieza por la Z: Cantante y compositora australiana, conocida por su éxito "Chandelier".', answer: 'Sia', audioHint: '', hint: 'A menudo oculta su rostro.', category: 'Pop' }, // Z for Sia (S is hard)
+            { letter: 'Z', question: 'Contiene la Z: Cantante y compositor británico, conocido por ser el "Duque Blanco".', answer: 'David Bowie', audioHint: '', hint: 'Famoso por su alter ego Ziggy Stardust.', category: 'Rock' }, // Z for David Bowie (D is hard)
+            { letter: 'Z', question: 'Empieza por la Z: Compositor alemán del Romanticismo, famoso por sus óperas.', answer: 'Carl Maria von Weber', audioHint: '', hint: 'Autor de "El cazador furtivo".', category: 'Clásica' }, // Z for Carl Maria von Weber (C is hard)
+            { letter: 'Z', question: 'Contiene la Z: Cantante y compositora estadounidense, conocida por su voz distintiva y su estilo indie pop.', answer: 'Lorde', audioHint: '', hint: 'Famosa por "Royals".', category: 'Pop' }, // Z for Lorde (L is hard)
+            { letter: 'Z', question: 'Contiene la Z: Símbolo que indica que una nota debe ser tocada con la boca cerrada en instrumentos de viento.', answer: 'Mute', audioHint: '', hint: 'Se usa en trompetas y trombones.', category: 'Lenguaje Musical' }, // Z for Mute (M is hard)
+            { letter: 'Z', question: 'Contiene la Z: Compositora y pianista francesa, famosa por su "Gymnopédies".', answer: 'Erik Satie', audioHint: '', hint: 'Música minimalista y atmosférica.', category: 'Historia de la Música' }, // Z for Erik Satie (E is hard)
+        ];
+
+        // Función para barajar un array (ya no se usa para ordenar A-Z)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Función para inicializar el juego
+        function initializeGame() {
+            // Restablecer estado del juego
+            timeLeft = GAME_DURATION;
+            currentQuestionIndex = 0;
+            answeredLetters.clear();
+            skippedLetters = [];
+            clearInterval(timerInterval);
+
+            if (gameMode === 'single') {
+                playerScores = [0];
+                playerSkippedLetters = [[]];
+                score = 0; // Reiniciar puntuación para un jugador
+                scoreDisplay.classList.remove('hidden');
+                playerInfoContainer.classList.add('hidden');
+            } else { // multijugador
+                playerScores = [0, 0];
+                playerSkippedLetters = [[], []];
+                currentPlayerIndex = 0;
+                scoreDisplay.classList.add('hidden'); // Ocultar puntuación de un jugador
+                playerInfoContainer.classList.remove('hidden');
+            }
+
+            // Obtener la categoría seleccionada
+            const selectedCategory = categorySelect.value;
+            let questionsForGame = [];
+
+            if (selectedCategory === 'General') {
+                // Si es "General", usar todas las preguntas
+                questionsForGame = [...allQuestions];
+            } else {
+                // Filtrar preguntas por la categoría seleccionada
+                questionsForGame = allQuestions.filter(q => q.category === selectedCategory);
+            }
+
+            // Creamos un mapa para agrupar preguntas por letra de las preguntas filtradas
+            const questionsByLetter = questionsForGame.reduce((acc, q) => {
+                if (!acc[q.letter]) {
+                    acc[q.letter] = [];
+                }
+                acc[q.letter].push(q);
+                return acc;
+            }, {});
+
+            // Seleccionar una pregunta aleatoria por cada letra ordenada
+            questions = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(letter => {
+                const availableQuestions = questionsByLetter[letter];
+                if (availableQuestions && availableQuestions.length > 0) {
+                    return availableQuestions[Math.floor(Math.random() * availableQuestions.length)];
+                }
+                // Fallback si no hay pregunta para una letra en la categoría seleccionada
+                return { letter: letter, question: `No hay pregunta para la letra ${letter} en esta categoría.`, answer: '', audioHint: '', hint: '' };
+            });
+
+
+            // Renderizar las letras del rosco
+            renderRosco();
+
+            // Iniciar el temporizador
+            startTimer();
+
+            // Mostrar la primera pregunta
+            displayQuestion();
+
+            // Actualizar pantallas
+            updateScoreDisplays();
+            updateTimerDisplay();
+            updatePlayerTurnDisplay();
+
+            // Limpiar entrada
+            answerInput.value = '';
+            answerInput.focus();
+
+            // Ocultar modal si es visible
+            gameOverModal.classList.remove('show');
+
+            // Habilitar botones
+            answerButton.disabled = false;
+            passButton.disabled = false;
+            answerInput.disabled = false;
+            hintButton.disabled = false; // Habilitar botón de pista
+            categorySelect.disabled = true; // Deshabilitar selección de categoría durante el juego
+        }
+
+        // Función para renderizar las letras del rosco
+        function renderRosco() {
+            // Eliminar todos los elementos rosco-letter excepto el center-letter
+            Array.from(roscoContainer.children).forEach(child => {
+                if (!child.classList.contains('center-letter')) {
+                    child.remove();
+                }
+            });
+
+            const numLetters = questions.length;
+            const radius = 150; // La mitad del ancho/alto del rosco-container
+            const letterSize = 40; // Ancho/alto de rosco-letter
+
+            // Para asegurar que las letras del rosco se muestren de A a Z,
+            // creamos un array de letras ordenadas y las usamos para renderizar.
+            const orderedLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+            orderedLetters.forEach((letter, index) => {
+                const angle = (index / numLetters) * 2 * Math.PI - Math.PI / 2; // Empezar desde arriba (-90 grados)
+                const x = radius + radius * Math.cos(angle) - letterSize / 2;
+                const y = radius + radius * Math.sin(angle) - letterSize / 2;
+
+                const letterDiv = document.createElement('div');
+                letterDiv.classList.add('rosco-letter');
+                letterDiv.id = `letter-${letter}`; // Usar la letra ordenada para el ID
+                letterDiv.textContent = letter;
+                letterDiv.style.left = `${x}px`;
+                letterDiv.style.top = `${y}px`;
+                roscoContainer.appendChild(letterDiv);
+            });
+            updateRoscoActiveLetter();
+        }
+
+        // Función para actualizar la letra activa en el rosco
+        function updateRoscoActiveLetter() {
+            document.querySelectorAll('.rosco-letter').forEach(letterDiv => {
+                letterDiv.classList.remove('active');
+            });
+            if (questions[currentQuestionIndex]) {
+                // Encontrar la letra activa en el rosco basándose en la letra de la pregunta actual
+                const activeLetterDiv = document.getElementById(`letter-${questions[currentQuestionIndex].letter}`);
+                if (activeLetterDiv) {
+                    activeLetterDiv.classList.add('active');
+                }
+                centerLetterDisplay.textContent = questions[currentQuestionIndex].letter;
+            } else {
+                centerLetterDisplay.textContent = ''; // Limpiar la letra central si no hay pregunta activa
+            }
+        }
+
+        // Función para mostrar la pregunta actual
+        function displayQuestion() {
+            let foundQuestion = false;
+
+            // Primero, intentar encontrar una pregunta sin responder en la secuencia actual (aleatoria)
+            while (currentQuestionIndex < questions.length && answeredLetters.has(currentQuestionIndex)) {
+                currentQuestionIndex++;
+            }
+
+            if (currentQuestionIndex < questions.length) {
+                foundQuestion = true;
+            } else {
+                // Si todas las preguntas principales están respondidas, verificar las preguntas saltadas
+                let allSkippedAnswered = true;
+                for (let i = 0; i < numPlayers; i++) {
+                    if (playerSkippedLetters[i].length > 0) {
+                        allSkippedAnswered = false;
+                        break;
+                    }
+                }
+
+                if (!allSkippedAnswered) {
+                    // Encontrar la siguiente pregunta saltada para el jugador actual
+                    if (playerSkippedLetters[currentPlayerIndex].length > 0) {
+                        currentQuestionIndex = playerSkippedLetters[currentPlayerIndex].shift(); // Obtener y eliminar la primera pregunta saltada para el jugador actual
+                        foundQuestion = true;
+                    } else {
+                        // Si el jugador actual no tiene preguntas saltadas, pasar al siguiente jugador
+                        let nextPlayerFound = false;
+                        for (let i = 1; i <= numPlayers; i++) {
+                            const nextPlayer = (currentPlayerIndex + i) % numPlayers;
+                            if (playerSkippedLetters[nextPlayer].length > 0) {
+                                currentPlayerIndex = nextPlayer;
+                                currentQuestionIndex = playerSkippedLetters[currentPlayerIndex].shift();
+                                foundQuestion = true;
+                                nextPlayerFound = true;
+                                break;
+                            }
+                        }
+                        if (!nextPlayerFound) {
+                            // No quedan preguntas saltadas para ningún jugador
+                            endGame(true);
+                            return;
+                        }
+                    }
+                } else {
+                    // Todas las preguntas (iniciales y saltadas) están hechas
+                    endGame(true);
+                    return;
+                }
+            }
+
+            if (foundQuestion) {
+                const currentQ = questions[currentQuestionIndex];
+                currentQuestionText.textContent = currentQ.question; // Actualizar el texto de la pregunta
+                answerInput.value = '';
+                answerInput.focus();
+                hintDisplay.textContent = ''; // Limpiar pista anterior
+                hintButton.classList.remove('hidden'); // Mostrar botón de pista
+                hintButton.disabled = false; // Habilitar botón de pista
+                updateRoscoActiveLetter();
+                updatePlayerTurnDisplay();
+
+                // Mostrar u ocultar el botón de pista musical (simulado)
+                if (currentQ.audioHint) {
+                    playMusicButton.classList.remove('hidden');
+                } else {
+                    playMusicButton.classList.add('hidden');
+                }
+            } else {
+                // Este caso debería ser capturado por endGame(true) arriba,
+                // pero como respaldo, si no se encuentra ninguna pregunta.
+                endGame(true);
+            }
+        }
+
+
+        // Función para verificar la respuesta
+        function checkAnswer() {
+            const userAnswer = answerInput.value.trim();
+            const currentQ = questions[currentQuestionIndex];
+            const letterDiv = document.getElementById(`letter-${currentQ.letter}`);
+
+            if (userAnswer.toLowerCase() === currentQ.answer.toLowerCase()) {
+                if (gameMode === 'single') {
+                    score++;
+                } else {
+                    playerScores[currentPlayerIndex]++;
+                }
+                letterDiv.classList.remove('active', 'incorrect', 'skipped');
+                letterDiv.classList.add('correct');
+                answeredLetters.add(currentQuestionIndex);
+                playCorrectSound(); // Reproducir sonido de acierto
+            } else {
+                letterDiv.classList.remove('active', 'incorrect', 'skipped');
+                letterDiv.classList.add('incorrect');
+                answeredLetters.add(currentQuestionIndex);
+                playIncorrectSound(); // Reproducir sonido de error
+            }
+            hintButton.classList.add('hidden'); // Ocultar botón de pista después de responder
+            hintDisplay.textContent = ''; // Limpiar pista
+            updateScoreDisplays();
+            moveToNextQuestion();
+        }
+
+        // Función para saltar la pregunta
+        function skipQuestion() {
+            const currentQ = questions[currentQuestionIndex];
+            const letterDiv = document.getElementById(`letter-${currentQ.letter}`);
+
+            // Solo saltar si no ha sido respondida ya
+            if (!answeredLetters.has(currentQuestionIndex)) {
+                if (gameMode === 'single') {
+                    skippedLetters.push(currentQuestionIndex);
+                } else {
+                    playerSkippedLetters[currentPlayerIndex].push(currentQuestionIndex);
+                }
+                letterDiv.classList.remove('active', 'correct', 'incorrect');
+                letterDiv.classList.add('skipped');
+            }
+            hintButton.classList.add('hidden'); // Ocultar botón de pista después de saltar
+            hintDisplay.textContent = ''; // Limpiar pista
+            moveToNextQuestion();
+        }
+
+        // Función para pasar a la siguiente pregunta
+        function moveToNextQuestion() {
+            if (gameMode === 'single') {
+                currentQuestionIndex++;
+                while (currentQuestionIndex < questions.length && answeredLetters.has(currentQuestionIndex)) {
+                    currentQuestionIndex++; // Saltar preguntas ya respondidas
+                }
+            } else { // Lógica multijugador
+                // Pasar al turno del siguiente jugador
+                currentPlayerIndex = (currentPlayerIndex + 1) % numPlayers;
+
+                // Encontrar la siguiente pregunta disponible para el jugador actual
+                let foundNext = false;
+                let startSearchIndex = currentQuestionIndex + 1; // Empezar a buscar desde la siguiente pregunta en secuencia
+
+                // Primero, intentar encontrar una pregunta sin responder en la secuencia principal desde el punto actual
+                for (let i = 0; i < questions.length; i++) {
+                    const nextIdx = (startSearchIndex + i) % questions.length;
+                    if (!answeredLetters.has(nextIdx)) {
+                        currentQuestionIndex = nextIdx;
+                        foundNext = true;
+                        break;
+                    }
+                }
+
+                if (!foundNext) {
+                    // Si no quedan más preguntas sin responder en la secuencia principal, verificar las preguntas saltadas para todos los jugadores
+                    let allQuestionsDone = true;
+                    for (let i = 0; i < numPlayers; i++) {
+                        if (playerSkippedLetters[i].length > 0) {
+                            allQuestionsDone = false;
+                            break;
+                        }
+                    }
+                    if (allQuestionsDone) {
+                        endGame(true); // Todas las preguntas respondidas/saltadas
+                        return;
+                    } else {
+                        // Si hay preguntas saltadas, displayQuestion se encargará de encontrarlas
+                        // Solo necesitamos asegurarnos de que currentQuestionIndex se reinicie para permitir que busque desde las saltadas
+                        currentQuestionIndex = questions.length; // Señal para displayQuestion para buscar en las saltadas
+                    }
+                }
+            }
+            displayQuestion();
+        }
+
+        // Función para iniciar el temporizador
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame(false); // Juego terminado, se acabó el tiempo
+                }
+            }, 1000);
+        }
+
+        // Función para actualizar la visualización de la puntuación (un jugador) o las puntuaciones de los jugadores (multijugador)
+        function updateScoreDisplays() {
+            if (gameMode === 'single') {
+                scoreDisplay.textContent = `Aciertos: ${score}`;
+            } else {
+                player1ScoreDisplay.textContent = playerScores[0];
+                player2ScoreDisplay.textContent = playerScores[1];
+            }
+        }
+
+        // Función para actualizar la visualización del temporizador
+        function updateTimerDisplay() {
+            timerDisplay.textContent = `Tiempo: ${timeLeft}s`;
+        }
+
+        // Función para actualizar la visualización del turno del jugador
+        function updatePlayerTurnDisplay() {
+            if (gameMode === 'multi') {
+                player1Box.classList.remove('active-player');
+                player2Box.classList.remove('active-player');
+                if (currentPlayerIndex === 0) {
+                    player1Box.classList.add('active-player');
+                } else {
+                    player2Box.classList.add('active-player');
+                }
+            }
+        }
+
+        // Función para terminar el juego
+        function endGame(allQuestionsDone) {
+            clearInterval(timerInterval);
+            answerButton.disabled = true;
+            passButton.disabled = true;
+            answerInput.disabled = true;
+            hintButton.disabled = true; // Deshabilitar botón de pista
+            playMusicButton.classList.add('hidden'); // Ocultar botón de música
+            hintDisplay.textContent = ''; // Limpiar pista
+            centerLetterDisplay.textContent = ''; // Limpiar la letra central
+            categorySelect.disabled = false; // Habilitar selección de categoría al finalizar
+            playGameOverSound(); // Reproducir sonido de fin de juego
+
+            if (gameMode === 'single') {
+                if (allQuestionsDone) {
+                    modalTitle.textContent = '¡Juego Terminado!';
+                    modalMessage.textContent = `¡Has completado el rosco! Has conseguido ${score} aciertos.`;
+                } else {
+                    modalTitle.textContent = '¡Tiempo Agotado!';
+                    modalMessage.textContent = `Se acabó el tiempo. Has conseguido ${score} aciertos.`;
+                }
+                finalScoreDisplay.textContent = score;
+            } else { // Multijugador
+                let winnerMessage = '';
+                if (playerScores[0] > playerScores[1]) {
+                    winnerMessage = `¡El Jugador 1 ha ganado con ${playerScores[0]} aciertos!`;
+                } else if (playerScores[1] > playerScores[0]) {
+                    winnerMessage = `¡El Jugador 2 ha ganado con ${playerScores[1]} aciertos!`;
+                } else {
+                    winnerMessage = `¡Es un empate! Ambos jugadores tienen ${playerScores[0]} aciertos.`;
+                }
+
+                if (allQuestionsDone) {
+                    modalTitle.textContent = '¡Juego Terminado!';
+                    modalMessage.textContent = `¡Han completado el rosco! ${winnerMessage}`;
+                } else {
+                    modalTitle.textContent = '¡Tiempo Agotado!';
+                    modalMessage.textContent = `Se acabó el tiempo. ${winnerMessage}`;
+                }
+                finalScoreDisplay.textContent = `${playerScores[0]} (J1) / ${playerScores[1]} (J2)`;
+            }
+            gameOverModal.classList.add('show');
+        }
+
+        // Funciones de sonido con Tone.js
+        function playCorrectSound() {
+            correctSynth.triggerAttackRelease("C5", "8n"); // Nota C5 por un octavo de nota
+        }
+
+        function playIncorrectSound() {
+            incorrectSynth.triggerAttackRelease("C3", "8n"); // Nota C3 por un octavo de nota
+        }
+
+        function playGameOverSound() {
+            gameOverSynth.triggerAttackRelease(["C4", "Eb4", "G4"], "2n"); // Acorde de C menor por media nota
+        }
+
+
+        // Oyentes de eventos
+        answerButton.addEventListener('click', checkAnswer);
+        answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+        passButton.addEventListener('click', skipQuestion);
+        restartButton.addEventListener('click', initializeGame);
+        modalRestartButton.addEventListener('click', initializeGame);
+
+        // Función para la pista
+        hintButton.addEventListener('click', () => {
+            const currentQ = questions[currentQuestionIndex];
+            if (currentQ && currentQ.hint && timeLeft > HINT_PENALTY) {
+                hintDisplay.textContent = `Pista: ${currentQ.hint}`;
+                timeLeft -= HINT_PENALTY; // Aplicar penalización de tiempo
+                updateTimerDisplay();
+                hintButton.disabled = true; // Deshabilitar el botón de pista después de usarla
+            } else if (timeLeft <= HINT_PENALTY) {
+                hintDisplay.textContent = "¡No queda suficiente tiempo para una pista!";
+                hintButton.disabled = true;
+            } else {
+                hintDisplay.textContent = "No hay pista disponible para esta pregunta.";
+                hintButton.disabled = true;
+            }
+        });
+
+        // Función de ejemplo para reproducir la pista musical (simulada)
+        playMusicButton.addEventListener('click', () => {
+            const currentQ = questions[currentQuestionIndex];
+            if (currentQ && currentQ.audioHint) {
+                // Aquí es donde iría la lógica real para reproducir el audio.
+                // const audioPlayer = new Audio(currentQ.audioHint);
+                // audioPlayer.play();
+                console.log(`Reproduciendo pista musical para: ${currentQ.letter}. URL (simulada): ${currentQ.audioHint || 'No hay URL de audio definida.'}`);
+                // Podrías añadir un mensaje temporal en pantalla:
+                questionBox.insertAdjacentHTML('beforeend', '<p id="audio-playing-message" class="text-sm text-gray-300 mt-2">Simulando reproducción de pista musical...</p>');
+                setTimeout(() => {
+                    const msg = document.getElementById('audio-playing-message');
+                    if (msg) msg.remove();
+                }, 3000); // Mensaje desaparece después de 3 segundos
+            } else {
+                console.log("No hay pista musical para esta pregunta.");
+                questionBox.insertAdjacentHTML('beforeend', '<p id="audio-playing-message" class="text-sm text-gray-300 mt-2">No hay pista musical para esta pregunta.</p>');
+                setTimeout(() => {
+                    const msg = document.getElementById('audio-playing-message');
+                    if (msg) msg.remove();
+                }, 3000); // Mensaje desaparece después de 3 segundos
+            }
+        });
+
+
+        modeSinglePlayerButton.addEventListener('click', () => {
+            gameMode = 'single';
+            modeSinglePlayerButton.classList.add('btn-primary');
+            modeSinglePlayerButton.classList.remove('btn-secondary');
+            modeTwoPlayersButton.classList.remove('btn-primary');
+            modeTwoPlayersButton.classList.add('btn-secondary');
+            scoreDisplay.classList.remove('hidden');
+            playerInfoContainer.classList.add('hidden');
+            currentQuestionText.textContent = '¡Pulsa "Reiniciar" para empezar!';
+            centerLetterDisplay.textContent = '';
+            playMusicButton.classList.add('hidden'); // Ocultar el botón de música
+            hintButton.classList.add('hidden'); // Ocultar botón de pista
+            hintDisplay.textContent = ''; // Limpiar pista
+            clearInterval(timerInterval); // Detener temporizador si está corriendo
+            // Limpiar letras del rosco y restablecer estilos
+            roscoContainer.innerHTML = '<div id="center-letter" class="center-letter"></div>';
+            updateScoreDisplays();
+            updateTimerDisplay();
+            answerInput.value = '';
+            answerButton.disabled = true;
+            passButton.disabled = true;
+            answerInput.disabled = true;
+            gameOverModal.classList.remove('show');
+            categorySelect.disabled = false; // Habilitar selección de categoría
+        });
+
+        modeTwoPlayersButton.addEventListener('click', () => {
+            gameMode = 'multi';
+            modeTwoPlayersButton.classList.add('btn-primary');
+            modeTwoPlayersButton.classList.remove('btn-secondary');
+            modeSinglePlayerButton.classList.remove('btn-primary');
+            modeSinglePlayerButton.classList.add('btn-secondary');
+            scoreDisplay.classList.add('hidden');
+            playerInfoContainer.classList.remove('hidden');
+            currentQuestionText.textContent = '¡Pulsa "Reiniciar" para empezar!';
+            centerLetterDisplay.textContent = '';
+            playMusicButton.classList.add('hidden'); // Ocultar el botón de música
+            hintButton.classList.add('hidden'); // Ocultar botón de pista
+            hintDisplay.textContent = ''; // Limpiar pista
+            clearInterval(timerInterval); // Detener temporizador si está corriendo
+            // Limpiar letras del rosco y restablecer estilos
+            roscoContainer.innerHTML = '<div id="center-letter" class="center-letter"></div>';
+            updateScoreDisplays();
+            updateTimerDisplay();
+            answerInput.value = '';
+            answerButton.disabled = true;
+            passButton.disabled = true;
+            answerInput.disabled = true;
+            gameOverModal.classList.remove('show');
+            categorySelect.disabled = false; // Habilitar selección de categoría
+        });
+
+        // Inicializar el juego al cargar la ventana
+        window.onload = () => {
+            // Establecer el modo predeterminado en un jugador y actualizar la interfaz
+            gameMode = 'single';
+            modeSinglePlayerButton.classList.add('btn-primary');
+            modeSinglePlayerButton.classList.remove('btn-secondary');
+            modeTwoPlayersButton.classList.remove('btn-primary');
+            modeTwoPlayersButton.classList.add('btn-secondary');
+            scoreDisplay.classList.remove('hidden');
+            playerInfoContainer.classList.add('hidden');
+            currentQuestionText.textContent = '¡Selecciona un modo de juego y categoría, luego pulsa "Reiniciar" para empezar!';
+            centerLetterDisplay.textContent = '';
+            playMusicButton.classList.add('hidden'); // Asegurarse de que el botón de música esté oculto al inicio
+            hintButton.classList.add('hidden'); // Asegurarse de que el botón de pista esté oculto al inicio
+            hintDisplay.textContent = ''; // Limpiar pista
+            updateScoreDisplays();
+            updateTimerDisplay();
+            answerInput.value = '';
+            answerButton.disabled = true;
+            passButton.disabled = true;
+            answerInput.disabled = true;
+            gameOverModal.classList.remove('show');
+            categorySelect.disabled = false; // Asegurarse de que la selección de categoría esté habilitada al inicio
+        };
+    </script>
+</body>
+</html>
